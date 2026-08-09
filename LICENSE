@@ -2,30 +2,31 @@
 
                         Aug. 9th, 2026                        
 
-Part #Description
+Part1 #Description
 
 The BDL is an open-source licence.
 You can copy this licence, but you can’t change the text.
 The original file is in <github.com/hsdgekwjrf/Blox-Dinner-Lic
 ence>.
 
-Part #Noun Explanation:
+Part2 #Noun Explanation
 
 program: this program.
-website: a code hosting platform which at least people of 10  
-10 countries can visit it .
+website: a code hosting platform which at least people of 15  
+countries and regions can visit it .
 owner: who is managing the program.
-volunteer: who developing the program.
+volunteer: who is developing the program with the owner.
 code: files which is the owner and the volunteer made.
 the BDL: the Blox Dinner Licence.
 copy: text from the code but not changed.
-link: a network address to the website,but not MAC or private
+link: a network address to the website,but not MAC or private 
 address.
 licence: open-source licence.
 the GPL: GNU General Public License version 3.
-protect: the local law can follow the BDL as the evidence
+protect: the local law can follow the BDL as the evidence.
+developers: the owner and all volunteers.
 
-Part #Rules:
+Part3 #Rules
 
 1.Keep the Code Open
 
@@ -52,6 +53,11 @@ our code be closed.
 
 If someone copied your code, they need to make a notice to te-
 ll that they used YOUR code and put a link on it.(If it has)
+
+5.Protect Developers
+
+If someone who used the code and broked the law depended on t-
+he code , developers has no responsbilities.
 
 6.Protect your code
 
