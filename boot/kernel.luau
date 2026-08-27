@@ -27,7 +27,7 @@ kernel.fs_root = nil
 kernel.enter_event = nil
 kernel.version = [[
 Made By BSEG
-Robnux Kernel 0.2.0, alpha.1
+Robnux Kernel 0.2.0, alpha.2
 Standard-Core
 
 This Program used the Blox Dinner Licence, protected by the BDL. 
@@ -181,6 +181,7 @@ function kernel.exec(path,args)
 	local _fenv = setmetatable({}, {__index = user_fenv})
 
 	_fenv.args = args
+	_fenv.path = path
 
 	local v,err = pcall(setfenv(com,_fenv))
 	if not v then
@@ -479,6 +480,7 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 			_G=nil,
 			_VERSION="Lua 5.1",
 			args=nil,
+			path=nil
 
 		}
 
