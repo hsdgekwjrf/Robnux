@@ -42,8 +42,8 @@ function system.exec(path,args)
 	local return_v,err = kernel.exec(path,args)
 	return return_v,err
 end
-function system.create_process(path,args,name)
-	return kernel.create_process(path,args,name)
+function system.create_process(path, name, args)
+	return kernel.create_process(path, name, args)
 end
 
 function system.clear()
@@ -55,8 +55,17 @@ function system.syscall(cmd,arg)
 end
 
 function system.import(path)
-	return require(kernel.fs_to_path(path))
+	local module = require(kernel.fs_to_path(path))
+	pcall(module.init, kernel, system)
+	return module
+end
 
+function system.getparentdir(path)
+	return kernel.syscall("tool_getparentdir",path)
+end
+
+function system.getfilename(path)
+	return kernel.syscall("tool_getfilename",path)
 end
 
 return system

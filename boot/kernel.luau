@@ -27,7 +27,7 @@ kernel.fs_root = nil
 kernel.enter_event = nil
 kernel.version = [[
 Made By BSEG
-Robnux Kernel 0.2.0, alpha.2
+Robnux Kernel 0.2.1, alpha.2
 Standard-Core
 
 This Program used the Blox Dinner Licence, protected by the BDL. 
@@ -210,7 +210,13 @@ function kernel.fs_to_path(kernel_path) -- return roblox path
 		elseif value == "." then
 			real_path = real_path
 		else
-			real_path = real_path:FindFirstChild(value)
+			local code
+			code,real_path = pcall(function()
+				return real_path:FindFirstChild(value)
+			end)
+			if not code then
+				return nil
+			end
 
 		end
 
@@ -335,8 +341,8 @@ function kernel.filesystem(cmd,arg)
 			return -1,"File Not Found: "..arg[1]
 		end
 		local file = kernel.fs_to_path(arg[1]):Clone()
-
-		file.Parent = kernel.fs_to_path(arg[2])
+		file.Name = kernel.getfilename(arg[2])
+		file.Parent = kernel.fs_to_path(kernel.getparentdir(arg[2]))
 		return 0
 	elseif cmd == "lsdir" then
 		local _tmp = {}
@@ -361,6 +367,13 @@ function kernel.filesystem(cmd,arg)
 	return 0
 end
 
+function kernel.getparentdir(path)
+	return path:match("(.*/)")
+end
+function kernel.getfilename(path)
+	return path:match("[^/]+$")
+end
+
 function kernel.syscall(cmd,arg)
 	if cmd == "exec"              then return kernel.exec(arg[1],arg[2])
 	elseif cmd == "create_process"    then return kernel.create_process(arg[1],arg[2],arg[3])
@@ -380,6 +393,8 @@ function kernel.syscall(cmd,arg)
 	elseif cmd == "fs_getminpath"     then return kernel.filesystem("getminpath",arg)
 	elseif cmd == "fs_mv"             then return kernel.filesystem("mv",arg)
 	elseif cmd == "drv"               then return kernel.drivers_call(arg[1],arg[2])
+	elseif cmd == "tool_getparentdir" then return kernel.getparentdir(arg)
+	elseif cmd == "tool_getfilename"  then return kernel.getfilename(arg)
 	else return -1,"Bad Syscall: \""..cmd.."\""	
 	end
 end
