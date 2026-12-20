@@ -504,7 +504,6 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 				kernel.monitormode = true
 				kernel.monitordev = Instance.new("ObjectValue")
 				kernel.monitordev.Value = monitor
-				kernel.monitordev.Name = "screen"
 				monitor.Parent = fs_root:FindFirstChild("dev")
 			else
 				kernel.filesystem("mk",{"monitormode","rootfs/info"})
