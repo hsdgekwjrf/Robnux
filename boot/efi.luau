@@ -8,6 +8,7 @@ function efi.main()
 		,script.Parent.Parent.Parent.Screen.SurfaceGui.TextBox
 		,script.Parent.Parent.Parent.Screen.SurfaceGui.TextButton
 		,script.Parent.Parent
+		,script.Parent.Parent.Parent.Screen.Monitor
 	)
 end
 return efi

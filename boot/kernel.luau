@@ -502,6 +502,10 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 				kernel.monitor = monitor
 				kernel.syscall("dev_output","[INFO] Loaded monitor device, monitor mode enabled.\n")
 				kernel.monitormode = true
+				kernel.monitordev = Instance.new("ObjectValue")
+				kernel.monitordev.Value = monitor
+				kernel.monitordev.Name = "screen"
+				monitor.Parent = fs_root:FindFirstChild("dev")
 			else
 				kernel.filesystem("mk",{"monitormode","rootfs/info"})
 				kernel.filesystem("write",{"rootfs/info/monitormode","0"})
@@ -519,6 +523,9 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 			buffer=buffer,
 			bit32=bit32,
 			coroutine=coroutine,
+			Color3=Color3,
+			Instance=Instance,
+			Enum=Enum,
 			debug=debug,
 			error=error,
 			getmetatable=getmetatable,
@@ -561,7 +568,6 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 	else
 		kernel.init("rootfs/bin/init")
 	end
-	
 end
 
 return kernel
