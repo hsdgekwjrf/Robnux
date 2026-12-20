@@ -20,6 +20,8 @@ By BSEG
 local oslogo = nil
 local system = nil
 kernel = {}
+kernel.monitor = nil
+kernel.monitormode = false
 kernel.screen_textLabel = nil
 kernel.keyboard_textBox = nil
 kernel.keyboard_enter = nil
@@ -27,8 +29,8 @@ kernel.fs_root = nil
 kernel.enter_event = nil
 kernel.version = [[
 Made By BSEG
-Robnux Kernel 0.2.1, alpha.2
-Standard-Core
+Robnux Kernel 0.2.2, alpha.1
+Monitor-Standard-Core
 
 This Program used the Blox Dinner Licence, protected by the BDL. 
 You need to read <github.com/hsdgekwjrf/Blox-Dinner-Licence> 
@@ -145,6 +147,9 @@ function kernel.dev(cmd,arg)
 end
 
 function kernel.fs_get_path(real_path) -- return os path
+	if real_path == nil then
+		return nil
+	end
 	local kernel_path = ""
 	local path_tmp = {}
 	while true do
@@ -234,7 +239,7 @@ function kernel.panic(reason)
 	task.wait(3)
 	kernel.dev("clearscreen")
 
-	kernel.kernel_init(kernel.screen_textLabel,kernel.keyboard_textBox,kernel.keyboard_enter,kernel.fs_root)
+	kernel.kernel_init(kernel.screen_textLabel,kernel.keyboard_textBox,kernel.keyboard_enter,kernel.fs_root,kernel.monitor)
 	return -1
 end
 
@@ -401,20 +406,33 @@ end
 
 function kernel.init(init_program)
 
-	kernel.syscall("dev_output","Loading init...\n")
+	kernel.syscall("dev_output","Loading init ("..init_program..")...\n")
 	local success,err = pcall (function()
 		--kernel.syscall("dev_clearscreen")
-
+		local exec_error = nil
+		local exec_error_reason = nil
 		local init_process = task.spawn(function()
-			kernel.exec(init_program)
+			local code,err = kernel.exec(init_program)
+			if code == -1 or code == -2 then
+				exec_error = true
+				exec_error_reason = err
+			else
+				exec_error = false
+				exec_error_reason = err
+			end
 		end)
-
+		
 		table.insert(pids,{1,init_process,"init"})
-
+		while exec_error == nil do
+			task.wait(1)
+		end
+		if exec_error then
+			error("\nFailed to load init ("..init_program.."): "..exec_error_reason.."\n")
+		end
 		while true do
 			local init_running = check_process()
 			if not init_running then
-				kernel.panic("rootfs/bin/init exited.")
+				kernel.panic(init_program.." exited.")
 				break
 			end
 			task.wait(1)
@@ -422,14 +440,24 @@ function kernel.init(init_program)
 
 	end)
 	if not success then
-		return kernel.panic("rootfs/bin/init NOT FOUND or CAN NOT RUN\n".."[ERROR] "..err)
+		pids = {}
+		if init_program == "rootfs/app/wminit" then
+			kernel.screen_textLabel.Visible = true
+			kernel.keyboard_textBox.Visible = true
+			kernel.keyboard_enter.Visible = true
+			kernel.syscall("dev_output","[FAILED] rootfs/app/wminit NOT FOUND or CAN NOT RUN\n".."[ERROR] "..err)
+			kernel.syscall("dev_output","\nWill load rootfs/bin/init instead.\n")
+			kernel.init("rootfs/bin/init")
+		else
+			return kernel.panic("rootfs/bin/init NOT FOUND or CAN NOT RUN\n".."[ERROR] "..err)
+		end
 	end
 	return -1
 
 end
 
-function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_root)
-
+function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_root,monitor)
+	
 	--device init
 	kernel.screen_textLabel = screen_textLabel
 	kernel.keyboard_textBox = keyboard_textBox
@@ -456,10 +484,32 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 		system = __system
 		system.init(kernel)
 	end)
+	
 	if not success then
 		kernel.panic("Failed to load rootfs/bin/system.\n[ERROR] "..err)
 	else
 		system.print(" [ OK ]\n")
+		
+		if monitor == nil then
+			kernel.filesystem("mk",{"monitormode","rootfs/info"})
+			kernel.filesystem("write",{"rootfs/info/monitormode","0"})
+			kernel.syscall("dev_output","[INFO] No monitor found, monitor mode disabled.\n")
+			kernel.monitormode = false
+		else
+			if monitor.ClassName == "SurfaceGui" then
+				kernel.filesystem("mk",{"monitormode","rootfs/info"})
+				kernel.filesystem("write",{"rootfs/info/monitormode","1"})
+				kernel.monitor = monitor
+				kernel.syscall("dev_output","[INFO] Loaded monitor device, monitor mode enabled.\n")
+				kernel.monitormode = true
+			else
+				kernel.filesystem("mk",{"monitormode","rootfs/info"})
+				kernel.filesystem("write",{"rootfs/info/monitormode","0"})
+				kernel.syscall("dev_output","[WARN] Monitor device failed to load, monitor mode disabled.\n")
+				kernel.monitormode = false
+			end
+		end
+		
 		system.print("Initializing user space...")
 
 		user_fenv = {
@@ -503,7 +553,15 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 		system.print(" [ OK ]\n")
 
 	end
-	kernel.init("rootfs/bin/init")
+	if kernel.monitormode then
+		kernel.screen_textLabel.Visible = false
+		kernel.keyboard_textBox.Visible = false
+		kernel.keyboard_enter.Visible = false
+		kernel.init("rootfs/app/wminit")
+	else
+		kernel.init("rootfs/bin/init")
+	end
+	
 end
 
 return kernel
