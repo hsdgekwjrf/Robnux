@@ -1,6 +1,6 @@
 --[[
 Robnux Kernel 
-By BSEG
+By hsdgekwjrf@github
 
      *
      /\
@@ -14,28 +14,29 @@ By BSEG
 
 ]]--
 
-
-
-
 local oslogo = nil
 local system = nil
-kernel = {}
-kernel.monitor = nil
-kernel.monitormode = false
-kernel.screen_textLabel = nil
-kernel.keyboard_textBox = nil
-kernel.keyboard_enter = nil
-kernel.fs_root = nil
-kernel.enter_event = nil
+local panic_sign = false
+
+local userfenv_task = {}
+userfenv_task.wait = task.wait
+
+local kernel = {}
 kernel.version = [[
-Made By BSEG
-Robnux Kernel 0.2.2, alpha.1
+Made By hsdgekwjrf@github
+Robnux Kernel 0.2.2, alpha.2
 Monitor-Standard-Core
 
 This Program used the Blox Dinner Licence, protected by the BDL. 
 You need to read <github.com/hsdgekwjrf/Blox-Dinner-Licence> 
 that if you want to use the code.
 ]]
+
+local will_kill_processes = {
+	--pid
+}
+
+local pid_counter = 2
 
 local user_fenv = nil
 
@@ -49,9 +50,63 @@ local drivers = {
 	--{type,rpath,name,id} type: string: i_txt/o_txt/i_trig/i_sw/o_sw/o_color
 }
 
+function kernel.create_tty_dev_link()
+	kernel.filesystem("mk",{"tty","rootfs/dev"})
+	kernel.filesystem("mk",{"input","rootfs/dev"})
+	kernel.filesystem("mk",{"enter","rootfs/dev"})
+	kernel.filesystem("write",{"rootfs/dev/enter","0"})
+end
+
+function kernel.dev_tty_sync() --run when kernel_init
+	kernel.keyboard_textBox:GetPropertyChangedSignal("Text"):Connect(function()
+			kernel.fs_to_path("rootfs/dev/input").Value = kernel.keyboard_textBox.Text
+	end)
+	kernel.fs_to_path("rootfs/dev/tty"):GetPropertyChangedSignal("Value"):Connect(function()
+		kernel.screen_textLabel.Text = kernel.fs_to_path("rootfs/dev/tty").Value
+	end)
+	kernel.enter_event:Connect(function()
+		kernel.fs_to_path("rootfs/dev/enter").Value =tostring(tonumber(kernel.fs_to_path("rootfs/dev/enter").Value) + 1) 
+	end)
+end
+
+function kernel.ui_symlink(cmd,args) --only librarys
+	--Please wait
+	local part = args[1]
+	local parent_path = args[2]
+	local name = args[3]
+	if cmd == "Text" then
+	elseif cmd == "Button" then
+		
+	elseif cmd == "Frame" then
+		
+	elseif cmd == "Input" then
+		
+	else
+		
+	end
+end
+
+function kernel.ui_operate(cmd,args) --only librarys
+	--Please wait
+	local part = args[1]
+	local parent_path = args[2]
+	local name = args[3]
+	if cmd == "Text" then
+
+	elseif cmd == "Button" then
+
+	elseif cmd == "Frame" then
+
+	elseif cmd == "Input" then
+
+	else
+
+	end
+end
+
 function kernel.drivers_call(d_id,tmp)
 	if tonumber(d_id) == nil then
-		return -1,"kernel.drivers_call: Bad d_id"..d_id
+		return -1,"kernel.drivers_call: Bad d_id".. tostring(d_id)
 	end
 	local dd = nil
 	for i,d in pairs(drivers) do
@@ -61,7 +116,7 @@ function kernel.drivers_call(d_id,tmp)
 	end
 	if dd == nil then
 
-		return -1,"kernel.drivers_call: d_id not found: "..d_id
+		return -1,"kernel.drivers_call: d_id not found: "..tostring(d_id)
 	end
 
 	if dd[1] == "i_txt" then
@@ -70,7 +125,7 @@ function kernel.drivers_call(d_id,tmp)
 		dd[2].Text = tmp
 		return 0
 	elseif dd[1] == "i_trig" then
-		return dd[2]:Connect()
+		return dd[2]:Connect(tmp)
 	elseif dd[1] == "o_sw" then
 		dd[2].Enabled = tmp
 		return 0
@@ -100,7 +155,8 @@ local function get_new_pid()
 	local returnpid = 0
 	local notgot = true
 	while notgot do
-		local newpid = math.random(2,10000)
+		local newpid = pid_counter
+		pid_counter = pid_counter + 1
 		local tmp = true
 		for i in ipairs(pids_table) do
 			if newpid == pids_table[i] then
@@ -132,16 +188,22 @@ end
 
 function kernel.dev(cmd,arg)
 	if cmd == "clearscreen" then
-		kernel.screen_textLabel.Text = ""
+		--kernel.screen_textLabel.Text = ""
+		kernel.filesystem("write",{"rootfs/dev/tty",""})
 		return 0
 	elseif cmd == "getinput" then
-		local tmp1 = kernel.keyboard_textBox.Text
-		kernel.keyboard_textBox.Text = ""
-		kernel.syscall("dev_output",tmp1)
+		local _,tmp1 = kernel.filesystem("read","rootfs/dev/input")
 		return tmp1
-
+		--local tmp1 = kernel.keyboard_textBox.Text
+		--kernel.keyboard_textBox.Text = ""
+		--kernel.syscall("dev_output",tmp1)
+		--return tmp1
+	elseif cmd == "clearinput" then
+		kernel.keyboard_textBox.Text = ""
+		return 0
 	elseif cmd == "output" then
-		kernel.screen_textLabel.Text = kernel.screen_textLabel.Text .. arg
+		--kernel.screen_textLabel.Text = kernel.screen_textLabel.Text .. arg
+		kernel.filesystem("write_add",{"rootfs/dev/tty",arg})
 		return 0
 	end
 end
@@ -170,7 +232,8 @@ function kernel.fs_get_path(real_path) -- return os path
 	return kernel_path
 end
 
-function kernel.exec(path,args)
+function kernel.exec(path,args,pid)
+	local pid = pid or 0
 	local r_path = kernel.fs_to_path(path)
 	local v,code = kernel.syscall("fs_read",path)
 	if v==-1 then
@@ -183,16 +246,36 @@ function kernel.exec(path,args)
 	if tostring(err) ~= "nil" then
 		return -1,err
 	end
-	local _fenv = setmetatable({}, {__index = user_fenv})
+	local _fenv = setmetatable({}, {
+		__index = function(t, k)
+			local kill = false
+			for i,v in ipairs(will_kill_processes)  do
+				if v == pid then
+					kill = true
+				end
+			end
+			if kill then
+				error("This process was killed by kernel")
+			end
+			return user_fenv[k]
+		end,
+		__newindex = function(t, k, v)
+			local kill = false
+			if kill then
+				error("This process was killed by kernel")
+			end
+			user_fenv[k] = v
+		end,
+	})
 
-	_fenv.args = args
-	_fenv.path = path
+	rawset(_fenv, "args", args)
+	rawset(_fenv, "pid", pid)
+	rawset(_fenv, "path", path)
 
 	local v,err = pcall(setfenv(com,_fenv))
 	if not v then
 		return -1,err
 	end
-
 	return 0
 end
 
@@ -219,27 +302,40 @@ function kernel.fs_to_path(kernel_path) -- return roblox path
 			code,real_path = pcall(function()
 				return real_path:FindFirstChild(value)
 			end)
+			
+			if real_path ~= nil then
+				if real_path:IsA("ObjectValue") then
+					real_path = real_path.Value
+				end
+
+			end
 			if not code then
 				return nil
 			end
-
 		end
-
 	end
 
 	return real_path
 end
 
-
-
 function kernel.panic(reason)
+	panic_sign = true
 	kernel.dev("output","Kernel Panic: "..reason.."\n")
+	
+	for i,v in ipairs(pids) do
+		kernel.kill_process(v[1])
+	end
+	
 	system = nil
-	kernel.dev("output","Will reboot in 3 seconds...\n")
-	task.wait(3)
-	kernel.dev("clearscreen")
-
-	kernel.kernel_init(kernel.screen_textLabel,kernel.keyboard_textBox,kernel.keyboard_enter,kernel.fs_root,kernel.monitor)
+	will_kill_processes = {}
+	pid_counter = 2
+	user_fenv = nil
+	drvnum = 1
+	pids = {}
+	drivers = {}
+	kernel.filesystem("rm","rootfs/dev")
+	kernel.filesystem("rm","rootfs/info")
+	panic_sign = false
 	return -1
 end
 
@@ -260,19 +356,48 @@ function kernel.kill_process(pid)
 	if not checked then
 		return -1,"No Process: "..tostring(pid)
 	end
-	local v,err = pcall(coroutine.close,pids[table_spawn][2])
-	if not v then
-		return -1,err
+	
+	table.insert(will_kill_processes,pid)
+	checked = true
+	while checked do
+		checked = false
+		for i in ipairs(pids) do
+			if pids[i][1] == pid then	
+				checked = true
+				table_spawn = i
+				pcall(function()
+					coroutine.close(pids[table_spawn][2])
+					if panic_sign then
+						table.remove(pids,table_spawn)
+					end
+				end)
+			end
+		end
+		task.wait(1)
+	end
+	for i,v in ipairs(will_kill_processes) do
+		if v == pid then
+			table.remove(will_kill_processes,i)
+		end
+	end
+	
+	return 0
+end
+
+function kernel.exec_redirect(path,args)
+	local process = kernel.create_process(path,kernel.getfilename(path),args)
+	
+	while coroutine.status(process[2]) ~= "dead" do
+		task.wait(0.1)
 	end
 	return 0
 end
 
-function kernel.create_process(path,name,args)
-	local process = task.spawn(function()
-		kernel.exec(path,args)
-	end)
-
+function kernel.create_process(path,name,arg3)
 	local pid = get_new_pid()
+	local process = task.spawn(function()
+		kernel.exec(path,arg3,pid)
+	end)
 	table.insert(pids,{pid,process,name})	
 	return {pid,process,name}
 end
@@ -366,6 +491,13 @@ function kernel.filesystem(cmd,arg)
 		return __tmp
 	elseif cmd == "getminpath" then
 		return kernel.fs_get_path(kernel.fs_to_path(arg))
+		
+	elseif cmd == "createsymlink" then
+		local symlink = Instance.new("ObjectValue")
+		symlink.Value = kernel.fs_to_path(arg[1])
+		symlink.Parent = kernel.fs_to_path(arg[2])
+		return 0
+	
 	else
 		kernel.panic("filesystem: Bad call")
 	end
@@ -380,7 +512,9 @@ function kernel.getfilename(path)
 end
 
 function kernel.syscall(cmd,arg)
-	if cmd == "exec"              then return kernel.exec(arg[1],arg[2])
+	--ban exec, use create_process
+	--  if cmd == "exec"              then return kernel.exec(arg[1],arg[2])
+	    if cmd == "exec"              then return kernel.exec_redirect(arg[1],arg[2])
 	elseif cmd == "create_process"    then return kernel.create_process(arg[1],arg[2],arg[3])
 	elseif cmd == "get_process_table" then return pids
 	elseif cmd == "kill_process"      then return kernel.kill_process(arg)
@@ -393,9 +527,11 @@ function kernel.syscall(cmd,arg)
 	elseif cmd == "fs_read"           then return kernel.filesystem("read",arg)
 	elseif cmd == "fs_lsdir"          then return kernel.filesystem("lsdir",arg)
 	elseif cmd == "dev_clearscreen"   then return kernel.dev("clearscreen",arg)
+	elseif cmd == "dev_clearinput"   then return kernel.dev("clearinput",arg)
 	elseif cmd == "dev_getinput"      then return kernel.dev("getinput",arg)
 	elseif cmd == "dev_output"        then return kernel.dev("output",arg)
 	elseif cmd == "fs_getminpath"     then return kernel.filesystem("getminpath",arg)
+	elseif cmd == "fs_createsymlink"     then return kernel.filesystem("createsymlink",arg)
 	elseif cmd == "fs_mv"             then return kernel.filesystem("mv",arg)
 	elseif cmd == "drv"               then return kernel.drivers_call(arg[1],arg[2])
 	elseif cmd == "tool_getparentdir" then return kernel.getparentdir(arg)
@@ -423,13 +559,8 @@ function kernel.init(init_program)
 		end)
 		
 		table.insert(pids,{1,init_process,"init"})
+		
 		while exec_error == nil do
-			task.wait(1)
-		end
-		if exec_error then
-			error("\nFailed to load init ("..init_program.."): "..exec_error_reason.."\n")
-		end
-		while true do
 			local init_running = check_process()
 			if not init_running then
 				kernel.panic(init_program.." exited.")
@@ -437,7 +568,9 @@ function kernel.init(init_program)
 			end
 			task.wait(1)
 		end
-
+		if exec_error then
+			error("\nFailed to load init ("..init_program.."): "..exec_error_reason.."\n")
+		end
 	end)
 	if not success then
 		pids = {}
@@ -452,18 +585,38 @@ function kernel.init(init_program)
 			return kernel.panic("rootfs/bin/init NOT FOUND or CAN NOT RUN\n".."[ERROR] "..err)
 		end
 	end
+	
+	kernel.panic("Init process exited.")
+	
 	return -1
 
 end
 
-function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_root,monitor)
+function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_root,monitor) --efi use
 	
-	--device init
+	kernel.monitor = nil
+	kernel.monitormode = false
+	kernel.screen_textLabel = nil
+	kernel.keyboard_textBox = nil
+	kernel.keyboard_enter = nil
+	kernel.fs_root = nil
+	kernel.enter_event = nil
+
+
+	
+	--base device init
 	kernel.screen_textLabel = screen_textLabel
 	kernel.keyboard_textBox = keyboard_textBox
 	kernel.keyboard_enter = keyboard_enter
 	kernel.enter_event = kernel.keyboard_enter.MouseButton1Click
 	kernel.fs_root = fs_root
+	
+	kernel.filesystem("mkdir",{"dev","rootfs"})
+	kernel.filesystem("mkdir",{"info","rootfs"})
+	
+	kernel.create_tty_dev_link()
+	kernel.dev_tty_sync()
+	
 	kernel.syscall("dev_output","Initialized devices.")
 	--kernel init
 	kernel.syscall("dev_clearscreen",0)
@@ -521,25 +674,16 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 			assert=assert,
 			buffer=buffer,
 			bit32=bit32,
-			coroutine=coroutine,
 			Color3=Color3,
-			Instance=Instance,
 			Enum=Enum,
-			debug=debug,
 			error=error,
-			getmetatable=getmetatable,
 			gcinfo=gcinfo,
 			ipairs=ipairs,
-			loadstring=loadstring,
 			math=math,
 			next=next,
 			os=os,
 			pcall=pcall,
 			pairs=pairs,
-			rawlen=rawlen,
-			rawget=rawget,
-			rawset=rawset,
-			task=task,
 			table=table,
 			type=type,
 			typeof=typeof,
@@ -547,9 +691,10 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 			tonumber=tonumber,
 			utf8=utf8,
 			unpack=unpack,
+			task=userfenv_task,
 			xpcall=xpcall,
 			_G=nil,
-			_VERSION="Lua 5.1",
+			_VERSION="Luau",
 			args=nil,
 			path=nil
 
