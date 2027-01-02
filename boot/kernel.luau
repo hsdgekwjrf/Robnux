@@ -15,24 +15,24 @@ local system = nil
 local panic_sign = false
 
 local function deepcopy(orig, copies) -- [!] this function is from http://lua-users.org/wiki/CopyTable
-    copies = copies or {}
-    local orig_type = type(orig)
-    local copy
-    if orig_type == 'table' then
-        if copies[orig] then
-            copy = copies[orig]
-        else
-            copy = {}
-            copies[orig] = copy
-            for orig_key, orig_value in next, orig, nil do
-                copy[deepcopy(orig_key, copies)] = deepcopy(orig_value, copies)
-            end
-            setmetatable(copy, deepcopy(getmetatable(orig), copies))
-        end
-    else -- number, string, boolean, etc
-        copy = orig
-    end
-    return copy
+	copies = copies or {}
+	local orig_type = type(orig)
+	local copy
+	if orig_type == 'table' then
+		if copies[orig] then
+			copy = copies[orig]
+		else
+			copy = {}
+			copies[orig] = copy
+			for orig_key, orig_value in next, orig, nil do
+				copy[deepcopy(orig_key, copies)] = deepcopy(orig_value, copies)
+			end
+			setmetatable(copy, deepcopy(getmetatable(orig), copies))
+		end
+	else -- number, string, boolean, etc
+		copy = orig
+	end
+	return copy
 end
 
 local userfenv_task = {}
@@ -128,7 +128,7 @@ end
 
 function kernel.dev_tty_sync() --run when kernel_init
 	kernel.keyboard_textBox:GetPropertyChangedSignal("Text"):Connect(function()
-			kernel.fs_to_path("rootfs/dev/input").Value = kernel.keyboard_textBox.Text
+		kernel.fs_to_path("rootfs/dev/input").Value = kernel.keyboard_textBox.Text
 	end)
 	kernel.fs_to_path("rootfs/dev/tty"):GetPropertyChangedSignal("Value"):Connect(function()
 		kernel.screen_textLabel.Text = kernel.fs_to_path("rootfs/dev/tty").Value
@@ -403,7 +403,6 @@ end
 local function get_new_pid()
 	local pids_table = {}
 	for i in ipairs(pids) do
-
 		table.insert(pids_table,pids[i][1])
 	end
 	local returnpid = 0
@@ -486,7 +485,8 @@ function kernel.fs_get_path(real_path) -- return os path
 	return kernel_path
 end
 
-function kernel.exec(path,args,pid)
+function kernel.exec(path,args,pid,__system)
+	__system = __system or system 
 	local pid = pid or 0
 	local r_path = kernel.fs_to_path(path)
 	local v,code = kernel.syscall("fs_read",path)
@@ -501,6 +501,7 @@ function kernel.exec(path,args,pid)
 		return -1,err
 	end
 	local p_fenv = deepcopy(user_fenv)
+	
 	local _fenv = setmetatable({}, {
 		__index = function(t, k)
 			local kill = false
@@ -531,6 +532,8 @@ function kernel.exec(path,args,pid)
 	rawset(_fenv, "args", args)
 	rawset(_fenv, "pid", pid)
 	rawset(_fenv, "path", path)
+	rawset(p_fenv,"system",__system)
+	rawset(p_fenv,"print",__system.print)
 
 	local v,err = pcall(setfenv(com,_fenv))
 	if not v then
@@ -562,7 +565,7 @@ function kernel.fs_to_path(kernel_path) -- return roblox path
 			code,real_path = pcall(function()
 				return real_path:FindFirstChild(value)
 			end)
-			
+
 			if real_path ~= nil then
 				if real_path:IsA("ObjectValue") then
 					real_path = real_path.Value
@@ -581,16 +584,16 @@ end
 function kernel.panic(reason)
 	panic_sign = true
 	kernel.dev("output","Kernel Panic: "..reason.."\n")
-	
+
 	for i,v in ipairs(pids) do
 		kernel.kill_process(v[1])
 	end
-	
+
 	for i,v in ipairs(ui_symlink_table) do
 		ui_symlink_table[i][2]:Remove()
 		ui_symlink_table[i][4]:Remove()
 	end
-	
+
 	system = nil
 	will_kill_processes = {}
 	ui_symlink_table = {}
@@ -622,7 +625,7 @@ function kernel.kill_process(pid)
 	if not checked then
 		return -1,"No Process: "..tostring(pid)
 	end
-	
+
 	table.insert(will_kill_processes,pid)
 	checked = true
 	while checked do
@@ -646,13 +649,13 @@ function kernel.kill_process(pid)
 			table.remove(will_kill_processes,i)
 		end
 	end
-	
+
 	return 0
 end
 
 function kernel.exec_redirect(path,args)
 	local process = kernel.create_process(path,kernel.getfilename(path),args)
-	
+
 	while coroutine.status(process[2]) ~= "dead" do
 		task.wait(0.1)
 	end
@@ -757,13 +760,13 @@ function kernel.filesystem(cmd,arg)
 		return __tmp
 	elseif cmd == "getminpath" then
 		return kernel.fs_get_path(kernel.fs_to_path(arg))
-		
+
 	elseif cmd == "createsymlink" then
 		local symlink = Instance.new("ObjectValue")
 		symlink.Value = kernel.fs_to_path(arg[1])
 		symlink.Parent = kernel.fs_to_path(arg[2])
 		return 0
-	
+
 	else
 		kernel.panic("filesystem: Bad call")
 	end
@@ -773,6 +776,7 @@ end
 function kernel.getparentdir(path)
 	return path:match("(.*/)")
 end
+
 function kernel.getfilename(path)
 	return path:match("[^/]+$")
 end
@@ -780,7 +784,7 @@ end
 function kernel.syscall(cmd,arg)
 	--ban exec, use create_process
 	--  if cmd == "exec"              then return kernel.exec(arg[1],arg[2])
-	    if cmd == "exec"              then return kernel.exec_redirect(arg[1],arg[2])
+	if cmd == "exec"              then return kernel.exec_redirect(arg[1],arg[2])
 	elseif cmd == "create_process"    then return kernel.create_process(arg[1],arg[2],arg[3])
 	elseif cmd == "get_process_table" then return pids
 	elseif cmd == "kill_process"      then return kernel.kill_process(arg)
@@ -823,9 +827,9 @@ function kernel.init(init_program)
 				exec_error_reason = err
 			end
 		end)
-		
+
 		table.insert(pids,{1,init_process,"init"})
-		
+
 		while exec_error == nil do
 			local init_running = check_process()
 			if not init_running then
@@ -851,15 +855,15 @@ function kernel.init(init_program)
 			return kernel.panic("rootfs/bin/init NOT FOUND or CAN NOT RUN\n".."[ERROR] "..err)
 		end
 	end
-	
+
 	kernel.panic("Init process exited.")
-	
+
 	return -1
 
 end
 
 function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_root,monitor) --efi use
-	
+
 	kernel.monitor = nil
 	kernel.monitormode = false
 	kernel.screen_textLabel = nil
@@ -868,21 +872,19 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 	kernel.fs_root = nil
 	kernel.enter_event = nil
 
-
-	
 	--base device init
 	kernel.screen_textLabel = screen_textLabel
 	kernel.keyboard_textBox = keyboard_textBox
 	kernel.keyboard_enter = keyboard_enter
 	kernel.enter_event = kernel.keyboard_enter.MouseButton1Click
 	kernel.fs_root = fs_root
-	
+
 	kernel.filesystem("mkdir",{"dev","rootfs"})
 	kernel.filesystem("mkdir",{"info","rootfs"})
-	
+
 	kernel.create_tty_dev_link()
 	kernel.dev_tty_sync()
-	
+
 	kernel.syscall("dev_output","Initialized devices.")
 	--kernel init
 	kernel.syscall("dev_clearscreen",0)
@@ -903,12 +905,12 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 		system = __system
 		system.init(kernel)
 	end)
-	
+
 	if not success then
 		kernel.panic("Failed to load rootfs/bin/system.\n[ERROR] "..err)
 	else
 		system.print(" [ OK ]\n")
-		
+
 		if monitor == nil then
 			kernel.filesystem("mk",{"monitormode","rootfs/info"})
 			kernel.filesystem("write",{"rootfs/info/monitormode","0"})
@@ -931,13 +933,12 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 				kernel.monitormode = false
 			end
 		end
-		
+
 		kernel.ui_symlink_sync()
 
 		system.print("Initializing user space...")
 
 		user_fenv = {
-			system=system,
 			string=string,
 			assert=assert,
 			buffer=buffer,
@@ -965,7 +966,6 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 			_VERSION="Luau",
 			args=nil,
 			path=nil
-
 		}
 
 		user_fenv._G=user_fenv
