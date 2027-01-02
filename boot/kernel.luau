@@ -53,9 +53,18 @@ local ui_symlink_table = {
 	--{type,rpath,name,ospath}
 }
 
-function kernel.ui_symlink_sync(ospath,args) --only libraries
+function kernel.ui_path_to_rpath(path)
 	for i,v in ipairs(ui_symlink_table) do
-		if v[4] == ospath then
+		if kernel.filesystem("getminpath",v[4]) == kernel.filesystem("getminpath",path) then
+			return 0,v[2]
+		end
+	end
+	return -1,"Not Found"
+end
+
+function kernel.ui_symlink_sync(ospath) --only libraries
+	for i,v in ipairs(ui_symlink_table) do
+		if kernel.filesystem("getminpath",v[4]) == kernel.filesystem("getminpath",ospath) then
 			if v[1] == "Text" then
 				local textlabel = v[2]
 				local symlink = v[4]
@@ -87,7 +96,6 @@ function kernel.ui_symlink_sync(ospath,args) --only libraries
 				local symlink = v[4]
 				Frame.Visible = kernel.fs_to_path(symlink).Visible.Value == "true"
 				Frame.BackgroundColor3 = Color3.fromRGB(tonumber(kernel.fs_to_path(symlink).BackgroundColorR.Value),tonumber(kernel.fs_to_path(symlink).BackgroundColorG.Value),tonumber(kernel.fs_to_path(symlink).BackgroundColorB.Value))
-				Frame.TextTransparency = tonumber(kernel.fs_to_path(symlink).TextTransparency.Value)
 				Frame.BackgroundTransparency = tonumber(kernel.fs_to_path(symlink).BackgroundTransparency.Value)
 				Frame.Size = UDim2.new(0,tonumber(kernel.fs_to_path(symlink).SizeL.Value),0,tonumber(kernel.fs_to_path(symlink).SizeH.Value))
 				Frame.Position = UDim2.new(0,tonumber(kernel.fs_to_path(symlink).PositionX.Value),0,tonumber(kernel.fs_to_path(symlink).PositionY.Value))
@@ -141,219 +149,334 @@ function kernel.ui_symlink(cmd,args) --only libraries
 	local part = args[1]
 	local parent_path = args[2]
 	local name = args[3]
+
 	if cmd == "Text" then
 		local textlabel = Instance.new("TextLabel")
 		local symlink = Instance.new("Folder")
 		symlink.Parent = kernel.fs_to_path(parent_path)
 		symlink.Name = name
-		textlabel.Text = symlink
 		textlabel.Parent = part
 		textlabel.Name = name
-		table.insert(ui_symlink_table,{"Text",textlabel,name,kernel.fs_get_path(symlink)})
+		table.insert(ui_symlink_table, {"Text", textlabel, name, kernel.fs_get_path(symlink)})
+
 		local Text = Instance.new("StringValue")
 		Text.Name = "Text"
 		Text.Parent = symlink
+		Text.Value = ""
+
 		local TextColorR = Instance.new("StringValue")
 		TextColorR.Name = "TextColorR"
 		TextColorR.Parent = symlink
+		TextColorR.Value = "0"
+
 		local TextColorG = Instance.new("StringValue")
 		TextColorG.Name = "TextColorG"
 		TextColorG.Parent = symlink
+		TextColorG.Value = "0"
+
 		local TextColorB = Instance.new("StringValue")
 		TextColorB.Name = "TextColorB"
 		TextColorB.Parent = symlink
+		TextColorB.Value = "0"
+
 		local TextSize = Instance.new("StringValue")
 		TextSize.Name = "TextSize"
 		TextSize.Parent = symlink
+		TextSize.Value = "14"
+
 		local Visible = Instance.new("StringValue")
 		Visible.Name = "Visible"
 		Visible.Parent = symlink
+		Visible.Value = "true"
+
 		local BackgroundColorR = Instance.new("StringValue")
 		BackgroundColorR.Name = "BackgroundColorR"
 		BackgroundColorR.Parent = symlink
+		BackgroundColorR.Value = "0"
+
 		local BackgroundColorG = Instance.new("StringValue")
 		BackgroundColorG.Name = "BackgroundColorG"
 		BackgroundColorG.Parent = symlink
+		BackgroundColorG.Value = "0"
+
 		local BackgroundColorB = Instance.new("StringValue")
 		BackgroundColorB.Name = "BackgroundColorB"
 		BackgroundColorB.Parent = symlink
+		BackgroundColorB.Value = "0"
+
 		local TextTransparency = Instance.new("StringValue")
 		TextTransparency.Name = "TextTransparency"
 		TextTransparency.Parent = symlink
+		TextTransparency.Value = "0"
+
 		local BackgroundTransparency = Instance.new("StringValue")
 		BackgroundTransparency.Name = "BackgroundTransparency"
 		BackgroundTransparency.Parent = symlink
+		BackgroundTransparency.Value = "0"
+
 		local SizeL = Instance.new("StringValue")
 		SizeL.Name = "SizeL"
 		SizeL.Parent = symlink
+		SizeL.Value = "100"
+
 		local SizeH = Instance.new("StringValue")
 		SizeH.Name = "SizeH"
 		SizeH.Parent = symlink
+		SizeH.Value = "100"
+
 		local PositionX = Instance.new("StringValue")
 		PositionX.Name = "PositionX"
 		PositionX.Parent = symlink
+		PositionX.Value = "0"
+
 		local PositionY = Instance.new("StringValue")
 		PositionY.Name = "PositionY"
 		PositionY.Parent = symlink
+		PositionY.Value = "0"
+
 		return 0
+
 	elseif cmd == "Button" then
 		local button = Instance.new("TextButton")
 		local symlink = Instance.new("Folder")
 		symlink.Parent = kernel.fs_to_path(parent_path)
 		symlink.Name = name
-		button.Parent = symlink
+		button.Parent = part
 		button.Name = name
-		table.insert(ui_symlink_table,{"Button",button,name,kernel.fs_get_path(symlink)})
+		table.insert(ui_symlink_table, {"Button", button, name, kernel.fs_get_path(symlink)})
+
 		local Text = Instance.new("StringValue")
 		Text.Name = "Text"
 		Text.Parent = symlink
+		Text.Value = "Button"
+
 		local TextColorR = Instance.new("StringValue")
 		TextColorR.Name = "TextColorR"
 		TextColorR.Parent = symlink
+		TextColorR.Value = "0"
+
 		local TextColorG = Instance.new("StringValue")
 		TextColorG.Name = "TextColorG"
 		TextColorG.Parent = symlink
+		TextColorG.Value = "0"
+
 		local TextColorB = Instance.new("StringValue")
 		TextColorB.Name = "TextColorB"
 		TextColorB.Parent = symlink
+		TextColorB.Value = "0"
+
 		local TextSize = Instance.new("StringValue")
 		TextSize.Name = "TextSize"
 		TextSize.Parent = symlink
+		TextSize.Value = "14"
+
 		local Visible = Instance.new("StringValue")
 		Visible.Name = "Visible"
 		Visible.Parent = symlink
+		Visible.Value = "true"
+
 		local BackgroundColorR = Instance.new("StringValue")
 		BackgroundColorR.Name = "BackgroundColorR"
 		BackgroundColorR.Parent = symlink
+		BackgroundColorR.Value = "0"
+
 		local BackgroundColorG = Instance.new("StringValue")
 		BackgroundColorG.Name = "BackgroundColorG"
 		BackgroundColorG.Parent = symlink
+		BackgroundColorG.Value = "0"
+
 		local BackgroundColorB = Instance.new("StringValue")
 		BackgroundColorB.Name = "BackgroundColorB"
 		BackgroundColorB.Parent = symlink
+		BackgroundColorB.Value = "0"
+
 		local TextTransparency = Instance.new("StringValue")
 		TextTransparency.Name = "TextTransparency"
 		TextTransparency.Parent = symlink
+		TextTransparency.Value = "0"
+
 		local BackgroundTransparency = Instance.new("StringValue")
 		BackgroundTransparency.Name = "BackgroundTransparency"
 		BackgroundTransparency.Parent = symlink
+		BackgroundTransparency.Value = "0"
+
 		local SizeL = Instance.new("StringValue")
 		SizeL.Name = "SizeL"
 		SizeL.Parent = symlink
+		SizeL.Value = "100"
+
 		local SizeH = Instance.new("StringValue")
 		SizeH.Name = "SizeH"
 		SizeH.Parent = symlink
+		SizeH.Value = "100"
+
 		local PositionX = Instance.new("StringValue")
 		PositionX.Name = "PositionX"
 		PositionX.Parent = symlink
+		PositionX.Value = "0"
+
 		local PositionY = Instance.new("StringValue")
 		PositionY.Name = "PositionY"
 		PositionY.Parent = symlink
+		PositionY.Value = "0"
+
 		local Clicked = Instance.new("StringValue")
 		Clicked.Name = "Clicked"
 		Clicked.Parent = symlink
 		Clicked.Value = "0"
+
 		task.spawn(function()
 			button.MouseButton1Click:Connect(function()
 				Clicked.Value = tostring(tonumber(Clicked.Value) + 1)
 			end)
 		end)
+
 		return 0
+
 	elseif cmd == "Frame" then
 		local frame = Instance.new("Frame")
 		local symlink = Instance.new("Folder")
 		symlink.Parent = kernel.fs_to_path(parent_path)
 		symlink.Name = name
-		frame.Parent = symlink
+		frame.Parent = part
 		frame.Name = name
-		table.insert(ui_symlink_table,{"Frame",frame,name,kernel.fs_get_path(symlink)})
+		table.insert(ui_symlink_table, {"Frame", frame, name, kernel.fs_get_path(symlink)})
+
 		local Visible = Instance.new("StringValue")
 		Visible.Name = "Visible"
 		Visible.Parent = symlink
+		Visible.Value = "true"
+
 		local BackgroundColorR = Instance.new("StringValue")
 		BackgroundColorR.Name = "BackgroundColorR"
 		BackgroundColorR.Parent = symlink
+		BackgroundColorR.Value = "0"
+
 		local BackgroundColorG = Instance.new("StringValue")
 		BackgroundColorG.Name = "BackgroundColorG"
 		BackgroundColorG.Parent = symlink
+		BackgroundColorG.Value = "0"
+
 		local BackgroundColorB = Instance.new("StringValue")
 		BackgroundColorB.Name = "BackgroundColorB"
 		BackgroundColorB.Parent = symlink
-		local TextTransparency = Instance.new("StringValue")
-		TextTransparency.Name = "TextTransparency"
-		TextTransparency.Parent = symlink
+		BackgroundColorB.Value = "0"
+
 		local BackgroundTransparency = Instance.new("StringValue")
 		BackgroundTransparency.Name = "BackgroundTransparency"
 		BackgroundTransparency.Parent = symlink
+		BackgroundTransparency.Value = "0"
+
 		local SizeL = Instance.new("StringValue")
 		SizeL.Name = "SizeL"
 		SizeL.Parent = symlink
+		SizeL.Value = "100"
+
 		local SizeH = Instance.new("StringValue")
 		SizeH.Name = "SizeH"
 		SizeH.Parent = symlink
+		SizeH.Value = "100"
+
 		local PositionX = Instance.new("StringValue")
 		PositionX.Name = "PositionX"
 		PositionX.Parent = symlink
+		PositionX.Value = "0"
+
 		local PositionY = Instance.new("StringValue")
 		PositionY.Name = "PositionY"
 		PositionY.Parent = symlink
+		PositionY.Value = "0"
+
 		return 0
+
 	elseif cmd == "Input" then
 		local input = Instance.new("TextBox")
 		local symlink = Instance.new("Folder")
 		symlink.Parent = kernel.fs_to_path(parent_path)
 		symlink.Name = name
-		input.Parent = symlink
+		input.Parent = part
 		input.Name = name
-		table.insert(ui_symlink_table,{"Input",input,name,kernel.fs_get_path(symlink)})
+		table.insert(ui_symlink_table, {"Input", input, name, kernel.fs_get_path(symlink)})
+
 		local Text = Instance.new("StringValue")
 		Text.Name = "Text"
 		Text.Parent = symlink
+		Text.Value = ""
+
 		local TextColorR = Instance.new("StringValue")
 		TextColorR.Name = "TextColorR"
 		TextColorR.Parent = symlink
+		TextColorR.Value = "0"
+
 		local TextColorG = Instance.new("StringValue")
 		TextColorG.Name = "TextColorG"
 		TextColorG.Parent = symlink
+		TextColorG.Value = "0"
+
 		local TextColorB = Instance.new("StringValue")
 		TextColorB.Name = "TextColorB"
 		TextColorB.Parent = symlink
+		TextColorB.Value = "0"
+
 		local TextSize = Instance.new("StringValue")
 		TextSize.Name = "TextSize"
 		TextSize.Parent = symlink
+		TextSize.Value = "14"
+
 		local Visible = Instance.new("StringValue")
 		Visible.Name = "Visible"
 		Visible.Parent = symlink
+		Visible.Value = "true"
+
 		local BackgroundColorR = Instance.new("StringValue")
 		BackgroundColorR.Name = "BackgroundColorR"
 		BackgroundColorR.Parent = symlink
+		BackgroundColorR.Value = "0"
+
 		local BackgroundColorG = Instance.new("StringValue")
 		BackgroundColorG.Name = "BackgroundColorG"
 		BackgroundColorG.Parent = symlink
+		BackgroundColorG.Value = "0"
+
 		local BackgroundColorB = Instance.new("StringValue")
 		BackgroundColorB.Name = "BackgroundColorB"
 		BackgroundColorB.Parent = symlink
+		BackgroundColorB.Value = "0"
+
 		local TextTransparency = Instance.new("StringValue")
 		TextTransparency.Name = "TextTransparency"
 		TextTransparency.Parent = symlink
+		TextTransparency.Value = "0"
+
 		local BackgroundTransparency = Instance.new("StringValue")
 		BackgroundTransparency.Name = "BackgroundTransparency"
 		BackgroundTransparency.Parent = symlink
+		BackgroundTransparency.Value = "0"
+
 		local SizeL = Instance.new("StringValue")
 		SizeL.Name = "SizeL"
 		SizeL.Parent = symlink
+		SizeL.Value = "100"
+
 		local SizeH = Instance.new("StringValue")
 		SizeH.Name = "SizeH"
 		SizeH.Parent = symlink
+		SizeH.Value = "30"
+
 		local PositionX = Instance.new("StringValue")
 		PositionX.Name = "PositionX"
 		PositionX.Parent = symlink
+		PositionX.Value = "0"
+
 		local PositionY = Instance.new("StringValue")
 		PositionY.Name = "PositionY"
 		PositionY.Parent = symlink
+		PositionY.Value = "0"
+
 		return 0
+
 	else
-		return -1,"Bad ui type: "..type
+		return -1, "Bad ui type: " .. tostring(cmd)
 	end
 end
 
@@ -590,7 +713,7 @@ function kernel.panic(reason)
 
 	for i,v in ipairs(ui_symlink_table) do
 		ui_symlink_table[i][2]:Remove()
-		ui_symlink_table[i][4]:Remove()
+		kernel.fs_to_path(ui_symlink_table[i][4]):Remove()
 	end
 
 	system = nil
@@ -603,6 +726,7 @@ function kernel.panic(reason)
 	drivers = {}
 	kernel.filesystem("rm","rootfs/dev")
 	kernel.filesystem("rm","rootfs/info")
+	kernel.filesystem("rm","rootfs/tmp")
 	panic_sign = false
 	return -1
 end
@@ -880,7 +1004,8 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 
 	kernel.filesystem("mkdir",{"dev","rootfs"})
 	kernel.filesystem("mkdir",{"info","rootfs"})
-
+	kernel.filesystem("mkdir",{"tmp","rootfs"})
+	
 	kernel.create_tty_dev_link()
 	kernel.dev_tty_sync()
 
@@ -922,9 +1047,6 @@ function kernel.kernel_init(screen_textLabel,keyboard_textBox,keyboard_enter,fs_
 				kernel.monitor = monitor
 				kernel.syscall("dev_output","[INFO] Loaded monitor device, monitor mode enabled.\n")
 				kernel.monitormode = true
-				kernel.monitordev = Instance.new("ObjectValue")
-				kernel.monitordev.Value = monitor
-				monitor.Parent = fs_root:FindFirstChild("dev")
 			else
 				kernel.filesystem("mk",{"monitormode","rootfs/info"})
 				kernel.filesystem("write",{"rootfs/info/monitormode","0"})

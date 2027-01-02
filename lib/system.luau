@@ -3,7 +3,9 @@ local kernel = nil
 local tmp_input_sign = false
 local tmp_enter_sign = false
 local tmp_str1 = ""
-
+local input_stream = "rootfs/dev/input"
+local output_stream = "rootfs/dev/tty"
+local enter_stream = "rootfs/dev/enter"
 
 function system.print(str)
 	kernel.syscall("dev_output",str)
@@ -34,6 +36,7 @@ function system.input()
 			str = tmp_str1
 		end
 	end
+	kernel.syscall("dev_clearinput")
 	return str
 
 end
@@ -56,7 +59,10 @@ end
 
 function system.import(path)
 	local module = require(kernel.fs_to_path(path))
-	pcall(module.init, kernel, system)
+	local success,err = pcall(module.init, kernel, system)
+	if not success then
+		return nil,err
+	end
 	return module
 end
 
