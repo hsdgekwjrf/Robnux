@@ -1,5 +1,4 @@
 local kernel = {}
-
 kernel.version = [[
 Made By hsdgekwjrf@github
 Robnux Kernel 0.2.2, alpha.2
@@ -150,7 +149,7 @@ function kernel.ui_symlink(cmd,args) --only libraries
 		textlabel.Text = symlink
 		textlabel.Parent = part
 		textlabel.Name = name
-		table.insert(ui_symlink_table,{"Text",symlink,name,kernel.fs_get_path(symlink)})
+		table.insert(ui_symlink_table,{"Text",textlabel,name,kernel.fs_get_path(symlink)})
 		local Text = Instance.new("StringValue")
 		Text.Name = "Text"
 		Text.Parent = symlink
@@ -204,7 +203,7 @@ function kernel.ui_symlink(cmd,args) --only libraries
 		symlink.Name = name
 		button.Parent = symlink
 		button.Name = name
-		table.insert(ui_symlink_table,{"Button",symlink,name,kernel.fs_get_path(symlink)})
+		table.insert(ui_symlink_table,{"Button",button,name,kernel.fs_get_path(symlink)})
 		local Text = Instance.new("StringValue")
 		Text.Name = "Text"
 		Text.Parent = symlink
@@ -267,7 +266,7 @@ function kernel.ui_symlink(cmd,args) --only libraries
 		symlink.Name = name
 		frame.Parent = symlink
 		frame.Name = name
-		table.insert(ui_symlink_table,{"Frame",symlink,name,kernel.fs_get_path(symlink)})
+		table.insert(ui_symlink_table,{"Frame",frame,name,kernel.fs_get_path(symlink)})
 		local Visible = Instance.new("StringValue")
 		Visible.Name = "Visible"
 		Visible.Parent = symlink
@@ -306,7 +305,7 @@ function kernel.ui_symlink(cmd,args) --only libraries
 		symlink.Name = name
 		input.Parent = symlink
 		input.Name = name
-		table.insert(ui_symlink_table,{"Input",symlink,name,kernel.fs_get_path(symlink)})
+		table.insert(ui_symlink_table,{"Input",input,name,kernel.fs_get_path(symlink)})
 		local Text = Instance.new("StringValue")
 		Text.Name = "Text"
 		Text.Parent = symlink
